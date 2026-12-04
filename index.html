@@ -1,370 +1,754 @@
 <!DOCTYPE html>
-<html lang="pt-pt">
-<head>
+<html lang="pt-BR"><head>
     <meta charset="UTF-8">
-    <!-- Ajuste crucial para mobile: bloqueia o zoom automático para dar sensação de aplicativo -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    
-    <!-- Meta tags para iOS (iPhone) e Android (Web App Capable) -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Quiz ETE">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#2563eb"> <!-- Cor azul do topo -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Operacional - Gestão ETE</title>
 
-    <title>Quiz Interativo ETE - Avaliação de Operadores</title>
-    <!-- Tailwind CSS para estilização rápida e moderna -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- React e Babel para processar o componente no navegador -->
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <style>
-        @keyframes fadeInUp {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-in { animation: fadeInUp 0.4s ease-out forwards; }
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome para Ícones de Menu -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-        /* Ajustes Mobile: Evita seleção de texto e caixas de seleção nativas ao tocar na tela */
-        body {
-            -webkit-tap-highlight-color: transparent;
-            -webkit-touch-callout: none;
-        }
-
-        /* Estilos específicos para Impressão / Salvar em PDF */
-        @media print {
-            body { background: white !important; padding: 0 !important; }
-            #root > div { background: white !important; padding: 0 !important; display: block !important; }
-            .no-print { display: none !important; }
-            .print-only { display: block !important; border: 2px solid #2563eb !important; padding: 20px !important; margin: 0 !important; width: 100% !important; }
-            .shadow-2xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
-            .border-blue-200 { border: 1px solid #d1d5db !important; }
-        }
-    </style>
-</head>
-<body class="bg-blue-50 text-blue-900 font-sans">
-    <div id="root"></div>
-
-    <script type="text/babel">
-        const { useState } = React;
-
-        // --- Ícones Inline SVG ---
-        const IconDroplet = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>
-        );
-        const IconUser = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-500"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        );
-        const IconCheck = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-        );
-        const IconX = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        );
-        const IconLock = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-orange-500"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        );
-        const IconPrinter = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-        );
-
-        const questionsData = [
-            {
-                question: "Qual nível de tratamento de esgoto tem como objetivo principal a remoção de matéria orgânica e, eventualmente, de nutrientes como nitrogênio e fósforo?",
-                options: ["Preliminar", "Primário", "Secundário", "Terciário"],
-                answer: "Secundário",
-                explanation: "O tratamento secundário foca na remoção de matéria orgânica biodegradável e nutrientes."
-            },
-            {
-                question: "Qual dispositivo localizado na parte superior interna do reator DAFA é responsável pela separação das fases sólido-líquido-gasoso e pela garantia do tempo de detenção celular?",
-                options: ["Vertedouro retangular", "Calha Parshall", "Separador Trifásico", "Tubo de by-pass"],
-                answer: "Separador Trifásico",
-                explanation: "O separador trifásico garante o retorno do lodo e a separação do biogás e do efluente clarificado."
-            },
-            {
-                question: "Segundo o POP 001, quais elementos visuais devem ser verificados no esgoto bruto para identificar anomalias no início do processo?",
-                options: ["Apenas a velocidade do fluxo", "Presença de espuma, óleo, graxa ou corantes", "Presença de peixes", "Transparência total"],
-                answer: "Presença de espuma, óleo, graxa ou corantes",
-                explanation: "O monitoramento inicial serve para identificar fluidos que não sejam esgoto domiciliar típico."
-            },
-            {
-                question: "Com que frequência a equipe de captação deve percorrer as Estações Elevatórias para realizar a limpeza do sistema de gradeamento?",
-                options: ["Uma vez por semana", "A cada 24 horas", "Duas vezes ao dia (matutino e vespertino)", "Apenas quando houver entupimento"],
-                answer: "Duas vezes ao dia (matutino e vespertino)",
-                explanation: "A rotina estabelecida prevê duas visitas diárias para manutenção da retenção de materiais grosseiros."
-            },
-            {
-                question: "Ao inspecionar a área externa de uma EEE, se for detectado um desvio (vazamento) indevido de esgoto, qual deve ser a primeira ação do operador?",
-                options: ["Corrigir o desvio abrindo o registro ou stop-log", "Desligar o painel elétrico imediatamente", "Aguardar a equipe de manutenção preventiva", "Aumentar a vazão das bombas"],
-                answer: "Corrigir o desvio abrindo o registro ou stop-log",
-                explanation: "A primeira ação corretiva direta é normalizar o fluxo para evitar descargas indevidas no meio ambiente."
-            },
-            {
-                question: "No processo de lodos ativados, o que representa o parâmetro F/M (Food/Microorganism)?",
-                options: ["A quantidade de oxigênio por kg de lodo", "A proporção entre a carga orgânica alimentada e a massa de microrganismos no tanque", "O tempo de secagem do lodo", "A velocidade de rotação dos aeradores"],
-                answer: "A proporção entre a carga orgânica alimentada e a massa de microrganismos no tanque",
-                explanation: "Este parâmetro indica se há alimento suficiente para a biomassa existente ou se há sobrecarga."
-            },
-            {
-                question: "Qual é o valor máximo permitido pela ABNT para a taxa de aplicação de sólidos em um adensador de lodo por gravidade?",
-                options: ["50 kg SST/m²·d", "100 kg SST/m²·d", "150 kg SST/m²·d", "250 kg SST/m²·d"],
-                answer: "150 kg SST/m²·d",
-                explanation: "O manual cita a norma ABNT que limita a carga de sólidos para garantir a eficiência do adensamento."
-            },
-            {
-                question: "Qual é a frequência média recomendada para o ciclo de descarga e secagem de lodo nos leitos da ETE SFS?",
-                options: ["2 a 5 dias", "7 a 10 dias", "2 a 3 semanas", "1 a 2 meses"],
-                answer: "2 a 3 semanas",
-                explanation: "O tempo varia conforme a capacidade do reator e as condições climáticas para a desidratação."
-            },
-            {
-                question: "Além de garantir a decantação, qual o objetivo de evitar o desenvolvimento de bactérias filamentosas no decantador?",
-                options: ["Aumentar o consumo de energia", "Produzir mais biogás", "Evitar o intumescimento do lodo e a sua fuga para o corpo receptor", "Mudar a cor do efluente para verde"],
-                answer: "Evitar o intumescimento do lodo e a sua fuga para o corpo receptor",
-                explanation: "O controle de bactérias filamentosas é vital para evitar que o lodo 'flutue' e saia junto com a água tratada."
-            },
-            {
-                question: "De acordo com os dados consolidados de 2017, qual foi a eficiência de remoção de DQO alcançada pela ETE São Francisco do Conde?",
-                options: ["60,00%", "70,50%", "78,58%", "86,41%"],
-                answer: "78,58%",
-                explanation: "Enquanto a remoção de DBO foi de 86,41%, a de DQO atingiu a marca de 78,58% naquele período."
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brandBlue: '#1e3a8a',      
+                        brandOrange: '#f97316',    
+                        brandGreen: '#16a34a',     
+                        brandSlate: '#f1f5f9',
+                        darkBg: '#0f172a',
+                        darkCard: '#1e293b',
+                        brandBlueLight: '#3b82f6'
+                    }
+                }
             }
-        ];
+        }
+    </script>
 
-        function App() {
-            const [step, setStep] = useState('login'); // 'login', 'quiz', 'result', 'saved', 'locked'
-            const [operatorName, setOperatorName] = useState('');
-            const [currentQuestion, setCurrentQuestion] = useState(0);
-            const [score, setScore] = useState(0);
-            const [selectedOption, setSelectedOption] = useState(null);
-            const [isAnswered, setIsAnswered] = useState(false);
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; transition: background-color 0.3s ease, color 0.3s ease; overflow-x: hidden; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(30, 58, 138, 0.1); transition: all 0.3s ease; }
+        .dark .glass-card { background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); color: #f1f5f9; }
+        .dark body { background-color: #0f172a; color: #f1f5f9; }
+        
+        .screen { display: none; opacity: 0; transition: opacity 0.4s ease-in-out; width: 100%; min-height: 100vh; flex-direction: column; }
+        .screen.active { display: flex !important; opacity: 1; }
 
-            const handleStart = () => {
-                if (operatorName.trim()) setStep('quiz');
-            };
+        .centered-content { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; width: 100%; padding: 1.5rem; }
+        .btn-nav { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; cursor: pointer; border: none; flex-shrink: 0; }
+        
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark .custom-scroll::-webkit-scrollbar-thumb { background: #334155; }
+        
+        /* CORREÇÃO PARA iPHONE/iOS */
+        .dark input[type="date"], .dark input[type="number"], .dark textarea { color-scheme: dark; }
+    </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-6{bottom:1.5rem}.right-6{right:1.5rem}.top-0{top:0px}.z-\[100\]{z-index:100}.z-\[200\]{z-index:200}.z-\[60\]{z-index:60}.mx-4{margin-left:1rem;margin-right:1rem}.mx-auto{margin-left:auto;margin-right:auto}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.ml-1{margin-left:0.25rem}.mt-1{margin-top:0.25rem}.mt-10{margin-top:2.5rem}.mt-2{margin-top:0.5rem}.mt-6{margin-top:1.5rem}.mt-0\.5{margin-top:0.125rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-12{height:3rem}.h-16{height:4rem}.h-3{height:0.75rem}.h-\[44px\]{height:44px}.h-full{height:100%}.h-10{height:2.5rem}.max-h-48{max-height:12rem}.max-h-60{max-height:15rem}.min-h-\[300px\]{min-height:300px}.min-h-\[400px\]{min-height:400px}.w-12{width:3rem}.w-16{width:4rem}.w-3{width:0.75rem}.w-\[44px\]{width:44px}.w-full{width:100%}.w-10{width:2.5rem}.max-w-4xl{max-width:56rem}.max-w-7xl{max-width:80rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.scale-95{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.resize-none{resize:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-2{gap:0.5rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-gray-100 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(243 244 246 / var(--tw-divide-opacity, 1))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-\[2\.5rem\]{border-radius:2.5rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b-4{border-bottom-width:4px}.border-l-4{border-left-width:4px}.border-r{border-right-width:1px}.border-t-2{border-top-width:2px}.border-t-4{border-top-width:4px}.border-l-8{border-left-width:8px}.border-blue-50{--tw-border-opacity:1;border-color:rgb(239 246 255 / var(--tw-border-opacity, 1))}.border-blue-900{--tw-border-opacity:1;border-color:rgb(30 58 138 / var(--tw-border-opacity, 1))}.border-brandBlue{--tw-border-opacity:1;border-color:rgb(30 58 138 / var(--tw-border-opacity, 1))}.border-brandGreen{--tw-border-opacity:1;border-color:rgb(22 163 74 / var(--tw-border-opacity, 1))}.border-brandOrange{--tw-border-opacity:1;border-color:rgb(249 115 22 / var(--tw-border-opacity, 1))}.border-gray-100{--tw-border-opacity:1;border-color:rgb(243 244 246 / var(--tw-border-opacity, 1))}.border-gray-200{--tw-border-opacity:1;border-color:rgb(229 231 235 / var(--tw-border-opacity, 1))}.border-transparent{border-color:transparent}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.bg-brandSlate{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-\[\#1e3a8a\]{--tw-bg-opacity:1;background-color:rgb(30 58 138 / var(--tw-bg-opacity, 1))}.bg-\[\#3b82f6\]{--tw-bg-opacity:1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.bg-\[\#f97316\]{--tw-bg-opacity:1;background-color:rgb(249 115 22 / var(--tw-bg-opacity, 1))}.bg-black\/60{background-color:rgb(0 0 0 / 0.6)}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-brandBlue{--tw-bg-opacity:1;background-color:rgb(30 58 138 / var(--tw-bg-opacity, 1))}.bg-brandGreen{--tw-bg-opacity:1;background-color:rgb(22 163 74 / var(--tw-bg-opacity, 1))}.bg-brandOrange{--tw-bg-opacity:1;background-color:rgb(249 115 22 / var(--tw-bg-opacity, 1))}.bg-gray-100{--tw-bg-opacity:1;background-color:rgb(243 244 246 / var(--tw-bg-opacity, 1))}.bg-green-100{--tw-bg-opacity:1;background-color:rgb(220 252 231 / var(--tw-bg-opacity, 1))}.bg-orange-50{--tw-bg-opacity:1;background-color:rgb(255 247 237 / var(--tw-bg-opacity, 1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-green-50{--tw-bg-opacity:1;background-color:rgb(240 253 244 / var(--tw-bg-opacity, 1))}.p-10{padding:2.5rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-8{padding:2rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-8{padding-left:2rem;padding-right:2rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.pb-10{padding-bottom:2.5rem}.pr-1{padding-right:0.25rem}.pr-2{padding-right:0.5rem}.pt-4{padding-top:1rem}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[8px\]{font-size:8px}.font-black{font-weight:900}.font-bold{font-weight:700}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-tighter{letter-spacing:-0.05em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-gray-800{--tw-text-opacity:1;color:rgb(31 41 55 / var(--tw-text-opacity, 1))}.text-blue-900{--tw-text-opacity:1;color:rgb(30 58 138 / var(--tw-text-opacity, 1))}.text-brandBlue{--tw-text-opacity:1;color:rgb(30 58 138 / var(--tw-text-opacity, 1))}.text-brandGreen{--tw-text-opacity:1;color:rgb(22 163 74 / var(--tw-text-opacity, 1))}.text-brandOrange{--tw-text-opacity:1;color:rgb(249 115 22 / var(--tw-text-opacity, 1))}.text-gray-400{--tw-text-opacity:1;color:rgb(156 163 175 / var(--tw-text-opacity, 1))}.text-gray-500{--tw-text-opacity:1;color:rgb(107 114 128 / var(--tw-text-opacity, 1))}.text-gray-600{--tw-text-opacity:1;color:rgb(75 85 99 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-gray-700{--tw-text-opacity:1;color:rgb(55 65 81 / var(--tw-text-opacity, 1))}.opacity-0{opacity:0}.opacity-50{opacity:0.5}.opacity-60{opacity:0.6}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.hover\:scale-110:hover{--tw-scale-x:1.1;--tw-scale-y:1.1;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:scale-105:hover{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:border-brandBlue:hover{--tw-border-opacity:1;border-color:rgb(30 58 138 / var(--tw-border-opacity, 1))}.hover\:border-brandGreen:hover{--tw-border-opacity:1;border-color:rgb(22 163 74 / var(--tw-border-opacity, 1))}.hover\:bg-blue-800:hover{--tw-bg-opacity:1;background-color:rgb(30 64 175 / var(--tw-bg-opacity, 1))}.hover\:bg-green-700:hover{--tw-bg-opacity:1;background-color:rgb(21 128 61 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.group:hover .group-hover\:scale-110{--tw-scale-x:1.1;--tw-scale-y:1.1;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.dark\:divide-white\/5:is(.dark *) > :not([hidden]) ~ :not([hidden]){border-color:rgb(255 255 255 / 0.05)}.dark\:border-white\/10:is(.dark *){border-color:rgb(255 255 255 / 0.1)}.dark\:border-white\/5:is(.dark *){border-color:rgb(255 255 255 / 0.05)}.dark\:bg-brandBlueLight:is(.dark *){--tw-bg-opacity:1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.dark\:bg-darkBg:is(.dark *){--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.dark\:bg-darkCard:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.dark\:bg-green-900\/30:is(.dark *){background-color:rgb(20 83 45 / 0.3)}.dark\:bg-orange-950\/20:is(.dark *){background-color:rgb(67 20 7 / 0.2)}.dark\:bg-slate-800:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-900:is(.dark *){--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-900\/50:is(.dark *){background-color:rgb(15 23 42 / 0.5)}.dark\:bg-white\/10:is(.dark *){background-color:rgb(255 255 255 / 0.1)}.dark\:text-brandBlueLight:is(.dark *){--tw-text-opacity:1;color:rgb(59 130 246 / var(--tw-text-opacity, 1))}.dark\:text-gray-300:is(.dark *){--tw-text-opacity:1;color:rgb(209 213 219 / var(--tw-text-opacity, 1))}.dark\:text-gray-400:is(.dark *){--tw-text-opacity:1;color:rgb(156 163 175 / var(--tw-text-opacity, 1))}.dark\:text-white:is(.dark *){--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.dark\:text-white\/80:is(.dark *){color:rgb(255 255 255 / 0.8)}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}}@media (min-width: 768px){.md\:w-1\/2{width:50%}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:flex-row{flex-direction:row}.md\:items-start{align-items:flex-start}.md\:p-8{padding:2rem}.md\:text-left{text-align:left}.md\:text-2xl{font-size:1.5rem;line-height:2rem}.md\:text-4xl{font-size:2.25rem;line-height:2.5rem}}@media (min-width: 1024px){.lg\:col-span-1{grid-column:span 1 / span 1}.lg\:col-span-2{grid-column:span 2 / span 2}.lg\:flex{display:flex}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}}</style><script>window.EXPORTED_DATA = [{"data":"2026-12-01","valor":227004},{"data":"2026-12-02","valor":215538},{"data":"2026-12-03","valor":239263}]; window.EXPORTED_OCORRENCIAS = [{"data":"2026-06-03","texto":"Ajuste no SETUP do equipamento. Calibration para Max. 0,28m e Channel (type) retangular com 0,250m.\nConserto na linha de recalque entre a EEE-2 e Caixa de Transição-01. EEE desligada, por volta das 16:30 com retorno dia 04/06 às 23:30h."},{"data":"2026-06-15","texto":"Os operadores identificaram que o registro de chegada da EEE2 estava obstruído. Isso reduziu o fluxo para a EEE e para a ETE, diminuindo o volume de litros contabilizados.\nAção: foi solicitado e executado o serviço de desobstrução na EEE.\nPendência: o serviço de troca do registro já foi informado para a reposição do material. No momento, aguarda a aprovação da Análise Preliminar de Risco (APR) pelo Técnico de Segurança da CTV."}];</script></head>
 
-            const handleAnswer = (option) => {
-                if (isAnswered) return;
-                setSelectedOption(option);
-                setIsAnswered(true);
-                if (option === questionsData[currentQuestion].answer) {
-                    setScore(score + 1);
-                }
-            };
+<body class="bg-brandSlate text-gray-800">
 
-            const handleNext = () => {
-                if (currentQuestion < questionsData.length - 1) {
-                    setCurrentQuestion(currentQuestion + 1);
-                    setSelectedOption(null);
-                    setIsAnswered(false);
-                } else {
-                    setStep('result');
-                }
-            };
+    <!-- BOTÃO MODO NOITE REPOSICIONADO PARA EVITAR SOBREPOSIÇÃO -->
+    <button id="theme-toggle-btn" onclick="toggleDarkMode()" class="fixed bottom-6 right-6 w-12 h-12 bg-brandBlue text-white dark:bg-white/10 rounded-full shadow-2xl z-[100] flex items-center justify-center text-xl border border-white/20 hover:scale-110 transition-all">
+        <i id="theme-icon-global" class="fa-solid fa-moon"></i>
+    </button>
 
-            const handleSave = () => {
-                setStep('saved');
-            };
+    <!-- TELA 1: CAPA -->
+    <div id="coverScreen" class="screen relative overflow-y-auto active" style="display: flex;">
+        <div class="centered-content bg-brandBlue dark:bg-darkBg">
+            <div class="relative bg-white dark:bg-darkCard rounded-[2.5rem] shadow-2xl max-w-4xl w-full overflow-hidden flex flex-col md:flex-row border border-white/10">
+                <div class="md:w-1/2 p-10 flex flex-col justify-center items-center bg-slate-50 dark:bg-slate-900/50 border-r border-gray-100 dark:border-white/5 text-center">
+                    <div class="mb-6">
+                        <svg width="100" height="100" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="100" cy="110" r="70" stroke="#1e3a8a" stroke-width="8" stroke-dasharray="300 140"></circle>
+                            <path d="M100 65C100 65 75 95 75 115C75 128.807 86.1929 140 100 140C113.807 140 125 128.807 125 115C125 95 100 65 100 65Z" fill="#3b82f6"></path>
+                        </svg>
+                    </div>
+                    <h2 class="text-brandBlue dark:text-brandBlueLight font-bold text-sm uppercase tracking-widest mb-2">Sistema Operacional</h2>
+                    <p class="text-gray-400 text-[10px] uppercase font-bold italic">By Jocivaldo Sousa | v1.0</p>
+                </div>
+                <div class="md:w-1/2 p-10 flex flex-col justify-center items-center md:items-start text-center md:text-left">
+                    <h1 class="text-2xl md:text-4xl font-black text-brandBlue dark:text-white leading-tight uppercase tracking-tighter">ANÁLISE DA MEDIÇÃO <br><span class="text-brandOrange">DIÁRIA DE VOLUME</span></h1>
+                    <button onclick="navigateTo('indexScreen')" class="mt-10 w-full bg-brandBlue dark:bg-brandBlueLight hover:bg-blue-800 text-white font-black py-5 px-8 rounded-2xl transition-all shadow-xl">ACESSAR SISTEMA</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-            const handlePrint = () => {
-                window.print();
-            };
+    <!-- TELA 2: MENU -->
+    <div id="indexScreen" class="screen relative overflow-y-auto bg-brandSlate dark:bg-darkBg" style="display: none;">
+        <nav class="w-full p-4 flex justify-between items-center bg-white dark:bg-darkCard shadow-md sticky top-0 z-[60]">
+            <button onclick="navigateTo('coverScreen')" class="btn-nav bg-brandBlue text-white" title="Início"><i class="fa-solid fa-house"></i></button>
+            <span class="text-xs font-black uppercase text-brandBlue dark:text-white tracking-widest">Menu Principal <span class="opacity-50 ml-1">v1.0</span></span>
+            <div class="w-[44px]"></div>
+        </nav>
+        <div class="flex-1 flex flex-col items-center justify-center p-6">
+            <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div onclick="navigateTo('dashboardScreen')" class="glass-card p-10 rounded-[2.5rem] text-center cursor-pointer hover:border-brandBlue border-2 border-transparent group transition-all">
+                    <i class="fa-solid fa-chart-line text-4xl text-brandBlue mb-4 group-hover:scale-110 transition-transform"></i>
+                    <h3 class="text-xl font-black text-brandBlue dark:text-white uppercase">Análise de Volume</h3>
+                    <p class="text-xs text-gray-400 mt-2">Dados diários e gráficos de vazão</p>
+                </div>
+                <div onclick="navigateTo('locationScreen')" class="glass-card p-10 rounded-[2.5rem] text-center cursor-pointer hover:border-brandGreen border-2 border-transparent group transition-all">
+                    <i class="fa-solid fa-map-location-dot text-4xl text-brandGreen mb-4 group-hover:scale-110 transition-transform"></i>
+                    <h3 class="text-xl font-black text-brandGreen uppercase">Localização</h3>
+                    <p class="text-xs text-gray-400 mt-2">Georreferenciamento e rotas GPS</p>
+                </div>
+            </div>
+        </div>
+    </div>
 
-            const handleFinalClose = () => {
-                setStep('locked');
-            };
+    <!-- TELA 3: DASHBOARD OPERACIONAL -->
+    <div id="dashboardScreen" class="screen overflow-y-auto bg-brandSlate dark:bg-darkBg pb-10" style="display: none;">
+        <nav class="w-full p-4 flex justify-between items-center bg-white dark:bg-darkCard shadow-md sticky top-0 z-[60] flex-wrap gap-3">
+            <div class="flex gap-2">
+                <button onclick="navigateTo('coverScreen')" class="btn-nav bg-brandBlue text-white" title="Início"><i class="fa-solid fa-house"></i></button>
+                <button onclick="navigateTo('indexScreen')" class="btn-nav bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300" title="Menu"><i class="fa-solid fa-arrow-left"></i></button>
+            </div>
+            
+            
+            
+        </nav>
 
-            const percentage = Math.round((score / questionsData.length) * 100);
-            const currentDate = new Date().toLocaleDateString('pt-BR');
-            const currentTime = new Date().toLocaleTimeString('pt-BR');
+        <div class="max-w-7xl mx-auto p-4 md:p-8 space-y-6">
+            <header class="bg-brandBlue dark:bg-darkCard text-white p-6 rounded-3xl shadow-xl border-b-4 border-brandOrange">
+                <h1 class="text-xl md:text-2xl font-black uppercase tracking-tight">Medição Diária Pulsar AVFM 6.1</h1>
+                <p class="text-brandOrange font-bold text-xs uppercase mt-1 tracking-widest italic">ETE São Francisco do Conde</p>
+                <div id="periodo-display" class="mt-2 text-[10px] font-black uppercase text-brandOrange italic">01/12/2026 a 04/12/2026</div>
+            </header>
 
-            return (
-                <div className="min-h-screen flex items-center justify-center p-4">
-                    <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden border border-blue-200">
-                        
-                        {/* Header - Escondido na impressão */}
-                        <div className="bg-blue-600 p-6 text-white flex items-center gap-4 no-print">
-                            <IconDroplet />
-                            <div>
-                                <h1 className="text-xl font-bold uppercase tracking-wide">ETE - S. F. do Conde</h1>
-                                <p className="text-blue-100 text-xs">Sistema de Avaliação para Operadores - V1.1</p>
-                            </div>
-                        </div>
+            <div id="filter-bar-section" class="bg-white dark:bg-darkCard p-6 rounded-3xl shadow-sm grid grid-cols-1 md:grid-cols-2 lg:flex items-end gap-4 border border-blue-50 dark:border-white/5">
+                <div class="flex-1">
+                    <label class="block text-[10px] font-black text-brandBlue uppercase mb-2">Início do Período</label>
+                    <input type="date" id="filtro-inicio" class="w-full border-gray-200 dark:bg-slate-900 dark:text-white border p-3 rounded-xl text-sm">
+                </div>
+                <div class="flex-1">
+                    <label class="block text-[10px] font-black text-brandBlue uppercase mb-2">Fim do Período</label>
+                    <input type="date" id="filtro-fim" class="w-full border-gray-200 dark:bg-slate-900 dark:text-white border p-3 rounded-xl text-sm">
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="aplicarFiltro()" class="px-8 bg-brandBlue text-white py-3 rounded-xl font-bold text-sm">Filtrar</button>
+                    <button onclick="limparFiltro()" class="px-8 bg-gray-100 dark:bg-slate-800 text-gray-500 py-3 rounded-xl font-bold text-sm">Limpar</button>
+                </div>
+            </div>
 
-                        {/* Conteúdo Dinâmico */}
-                        <div className="p-6 sm:p-8">
-                            
-                            {/* PASSO 1: LOGIN */}
-                            {step === 'login' && (
-                                <div className="text-center animate-fade-in no-print">
-                                    <div className="flex justify-center mb-6"><IconUser /></div>
-                                    <h2 className="text-2xl font-bold mb-2">Identificação do Operador</h2>
-                                    <p className="text-blue-600 mb-8 text-sm">Insira o seu nome para iniciar a avaliação.</p>
-                                    <input 
-                                        type="text" 
-                                        className="w-full p-4 border-2 border-blue-100 rounded-xl mb-6 text-center text-lg focus:border-orange-500 outline-none transition-all uppercase"
-                                        placeholder="Nome Completo"
-                                        value={operatorName}
-                                        onChange={(e) => setOperatorName(e.target.value)}
-                                    />
-                                    <button 
-                                        onClick={handleStart}
-                                        disabled={!operatorName.trim()}
-                                        className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-blue-100 disabled:text-blue-300 text-white font-bold py-4 rounded-xl transition-all shadow-lg active:scale-95 touch-manipulation"
-                                    >
-                                        INICIAR AVALIAÇÃO
-                                    </button>
-                                </div>
-                            )}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-card p-5 rounded-2xl border-l-4 border-brandBlue">
+                    <p class="text-[9px] font-bold text-gray-400 uppercase">Volume Total (L)</p>
+                    <p id="total" class="text-xl font-black text-brandBlue dark:text-brandBlueLight mt-1">681.805</p>
+                </div>
+                <div class="glass-card p-5 rounded-2xl border-l-4 border-brandBlue">
+                    <p class="text-[9px] font-bold text-gray-400 uppercase">Média Diária (L)</p>
+                    <p id="media" class="text-xl font-black text-brandBlue mt-1">227.268</p>
+                </div>
+                <div class="glass-card p-5 rounded-2xl border-l-4 border-brandOrange relative">
+                    <p class="text-[9px] font-bold text-gray-400 uppercase">Pico Máximo (L)</p>
+                    <p id="max" class="text-xl font-black text-brandOrange mt-1">239.263</p>
+                    <p id="data_max" class="text-[10px] text-gray-500 dark:text-gray-400 font-bold mt-1">Em: 03/12</p>
+                </div>
+                <div class="glass-card p-5 rounded-2xl border-l-4 border-blue-900 relative">
+                    <p class="text-[9px] font-bold text-gray-400 uppercase">Volume Mínimo (L)</p>
+                    <p id="min" class="text-xl font-black text-blue-900 dark:text-brandBlueLight mt-1">215.538</p>
+                    <p id="data_min" class="text-[10px] text-gray-500 dark:text-gray-400 font-bold mt-1">Em: 02/12</p>
+                </div>
+            </div>
 
-                            {/* PASSO 2: QUIZ */}
-                            {step === 'quiz' && (
-                                <div className="animate-fade-in no-print">
-                                    <div className="flex justify-between items-center mb-6 border-b pb-4 border-blue-50">
-                                        <span className="text-xs font-bold text-blue-400 uppercase">Pergunta {currentQuestion + 1} / {questionsData.length}</span>
-                                        <span className="text-xs font-bold text-blue-900 bg-blue-100 px-3 py-1 rounded-full uppercase truncate max-w-[150px]">{operatorName}</span>
-                                    </div>
-                                    <h3 className="text-lg sm:text-xl font-bold mb-8 leading-tight text-blue-950">
-                                        {questionsData[currentQuestion].question}
-                                    </h3>
-                                    <div className="space-y-3">
-                                        {questionsData[currentQuestion].options.map((opt, i) => {
-                                            const isCorrect = opt === questionsData[currentQuestion].answer;
-                                            const isSelected = selectedOption === opt;
-                                            let style = "w-full text-left p-4 rounded-xl border-2 font-medium transition-all flex justify-between items-center touch-manipulation text-sm sm:text-base ";
-                                            
-                                            if (!isAnswered) {
-                                                style += "border-blue-100 hover:border-orange-400 hover:bg-orange-50";
-                                            } else {
-                                                if (isCorrect) style += "border-green-500 bg-green-50 text-green-800";
-                                                else if (isSelected) style += "border-orange-500 bg-orange-50 text-orange-800";
-                                                else style += "border-gray-100 text-gray-400 opacity-50";
-                                            }
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-orange-50 dark:bg-orange-950/20 p-5 rounded-2xl shadow-sm border-l-4 border-brandOrange">
+                    <p class="text-[10px] font-bold text-brandOrange uppercase">Média Vazão (L/s)</p>
+                    <p id="media_ls" class="text-xl md:text-2xl font-black text-brandOrange mt-1">2,63</p>
+                </div>
+                <div class="bg-orange-50 dark:bg-orange-950/20 p-5 rounded-2xl shadow-sm border-l-4 border-brandOrange">
+                    <p class="text-[10px] font-bold text-brandOrange uppercase">Vazão Máxima (L/s)</p>
+                    <p id="max_ls" class="text-xl md:text-2xl font-black text-brandOrange mt-1">2,77</p>
+                </div>
+                <div class="bg-orange-50 dark:bg-orange-950/20 p-5 rounded-2xl shadow-sm border-l-4 border-brandOrange">
+                    <p class="text-[10px] font-bold text-brandOrange uppercase">Vazão Mínima (L/s)</p>
+                    <p id="min_ls" class="text-xl md:text-2xl font-black text-brandOrange mt-1">2,49</p>
+                </div>
+            </div>
 
-                                            return (
-                                                <button key={i} onClick={() => handleAnswer(opt)} className={style} disabled={isAnswered}>
-                                                    <span className="flex-1">{opt}</span>
-                                                    {isAnswered && isCorrect && <span className="text-green-600 ml-2"><IconCheck /></span>}
-                                                    {isAnswered && isSelected && !isCorrect && <span className="text-orange-600 ml-2"><IconX /></span>}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-1 space-y-6">
+                    <!-- Formulário Original de Volume -->
+                    
 
-                                    {isAnswered && (
-                                        <div className="mt-8 animate-fade-in">
-                                            <div className={`p-4 rounded-xl mb-6 text-sm ${selectedOption === questionsData[currentQuestion].answer ? 'bg-green-100 text-green-900' : 'bg-orange-100 text-orange-900'}`}>
-                                                <strong>Explicação:</strong> {questionsData[currentQuestion].explanation}
-                                            </div>
-                                            <button onClick={handleNext} className="w-full bg-blue-600 text-white font-bold py-4 rounded-xl hover:bg-blue-700 transition-all shadow-md touch-manipulation active:scale-95">
-                                                {currentQuestion === questionsData.length - 1 ? "VER RESULTADO" : "PRÓXIMA PERGUNTA"}
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
+                    <!-- IMPLEMENTAÇÃO: Novo Módulo de Ocorrências (Entrada) -->
+                    
 
-                            {/* PASSO 3: RESULTADO */}
-                            {step === 'result' && (
-                                <div className="text-center animate-fade-in no-print">
-                                    <h2 className="text-2xl sm:text-3xl font-bold text-blue-900 mb-6">Resultado Final</h2>
-                                    <div className="bg-blue-50 p-6 rounded-2xl mb-8 border border-blue-100">
-                                        <p className="text-blue-600 uppercase text-xs font-bold mb-1">Operador Avaliado</p>
-                                        <p className="text-lg sm:text-xl font-black text-blue-900 mb-4 uppercase break-words">{operatorName}</p>
-                                        <div className="text-4xl sm:text-5xl font-black text-orange-500 mb-2">{percentage}%</div>
-                                        <p className="text-blue-800 font-medium text-sm sm:text-base">Acertou {score} de {questionsData.length} questões</p>
-                                    </div>
-                                    <button 
-                                        onClick={handleSave}
-                                        className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 rounded-xl transition-all shadow-lg text-base sm:text-lg flex items-center justify-center gap-2 touch-manipulation active:scale-95"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                                        SALVAR RESULTADO
-                                    </button>
-                                </div>
-                            )}
-
-                            {/* PASSO 4: SUCESSO E RESUMO PARA ENVIO / IMPRESSÃO */}
-                            {step === 'saved' && (
-                                <div className="animate-fade-in">
-                                    <div className="text-center mb-8 no-print">
-                                        <div className="text-green-500 flex justify-center mb-4">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                                        </div>
-                                        <h2 className="text-xl sm:text-2xl font-bold text-blue-900">Avaliação Gravada!</h2>
-                                        <p className="text-blue-600 text-sm">Comprovante de conclusão gerado abaixo.</p>
-                                    </div>
-
-                                    {/* Este bloco será o foco da impressão */}
-                                    <div className="bg-white border-2 border-dashed border-blue-200 p-4 sm:p-6 rounded-xl mb-8 print-only">
-                                        <div className="flex flex-col sm:flex-row sm:justify-between border-b border-blue-50 pb-2 mb-4 gap-1">
-                                            <span className="text-xs font-bold text-blue-400">RECIBO DE TREINAMENTO</span>
-                                            <span className="text-xs text-blue-400">{currentDate} - {currentTime}</span>
-                                        </div>
-                                        <div className="space-y-4 text-left">
-                                            <div>
-                                                <label className="text-[10px] text-blue-400 font-bold block uppercase">Operador</label>
-                                                <p className="text-base sm:text-lg font-bold text-blue-900 uppercase">{operatorName}</p>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div>
-                                                    <label className="text-[10px] text-blue-400 font-bold block uppercase">Pontuação</label>
-                                                    <p className="text-base sm:text-lg font-bold text-blue-900">{score} / {questionsData.length}</p>
-                                                </div>
-                                                <div>
-                                                    <label className="text-[10px] text-blue-400 font-bold block uppercase">Aproveitamento</label>
-                                                    <p className="text-base sm:text-lg font-bold text-orange-600">{percentage}%</p>
-                                                </div>
-                                            </div>
-                                            <div className="pt-4 border-t border-blue-50">
-                                                <p className="text-[10px] text-center text-blue-300 italic">Versão 1.1 - Desenvolvido por Jocivaldo Sousa</p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="flex flex-col gap-3 no-print">
-                                        <button 
-                                            onClick={handlePrint}
-                                            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl transition-all shadow-lg uppercase tracking-wider flex items-center justify-center gap-2 text-sm sm:text-base touch-manipulation active:scale-95"
-                                        >
-                                            <IconPrinter />
-                                            SALVAR / IMPRIMIR (PDF)
-                                        </button>
-                                        
-                                        <button 
-                                            onClick={handleFinalClose}
-                                            className="w-full bg-blue-900 hover:bg-black text-white font-bold py-4 rounded-xl transition-all shadow-lg uppercase tracking-widest text-sm sm:text-base touch-manipulation active:scale-95"
-                                        >
-                                            ENCERRAR
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* PASSO 5: BLOQUEIO DEFINITIVO */}
-                            {step === 'locked' && (
-                                <div className="text-center py-12 animate-fade-in no-print">
-                                    <div className="flex justify-center mb-6"><IconLock /></div>
-                                    <h2 className="text-xl sm:text-2xl font-bold text-blue-950 mb-4">Sessão Finalizada</h2>
-                                    <p className="text-blue-600 mb-2 text-sm sm:text-base">O teste do operador <strong>{operatorName}</strong> foi concluído.</p>
-                                    <p className="text-blue-400 text-xs sm:text-sm italic mt-4">Para fazer uma nova avaliação, atualize a página.</p>
-                                </div>
-                            )}
-
-                        </div>
-                        
-                        {/* Footer informativo - Escondido na impressão */}
-                        <div className="bg-gray-50 p-4 text-center text-[10px] text-gray-400 uppercase tracking-widest border-t border-gray-100 no-print">
-                            ETE - By Jocivaldo Sousa.
+                    <!-- Histórico Original -->
+                    <div class="bg-white dark:bg-darkCard p-6 rounded-3xl shadow-sm border border-gray-100">
+                        <h3 class="font-bold text-brandBlue uppercase text-[10px] mb-4">Histórico Recente</h3>
+                        <div class="max-h-60 overflow-y-auto custom-scroll pr-1">
+                            <table class="w-full text-[10px]">
+                                <tbody id="tabela" class="divide-y divide-gray-100 dark:divide-white/5"><tr class="dark:text-white/80 transition-colors"><td class="p-3 font-bold text-xs">01/12</td><td class="p-3 text-right font-black text-xs">227.004 L</td></tr><tr class="dark:text-white/80 transition-colors"><td class="p-3 font-bold text-xs">02/12</td><td class="p-3 text-right font-black text-xs">215.538 L</td></tr><tr class="dark:text-white/80 transition-colors"><td class="p-3 font-bold text-xs">03/12</td><td class="p-3 text-right font-black text-xs">239.263 L</td></tr></tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
-            );
+
+                <div class="lg:col-span-2">
+                    <div class="bg-white dark:bg-darkCard p-6 rounded-3xl shadow-sm border border-gray-100 h-full min-h-[400px] flex flex-col">
+                        <h3 class="font-bold text-brandBlue uppercase text-[10px] mb-2 text-center italic tracking-widest">Perfil Volumétrico Diário</h3>
+                        
+                        <div class="flex justify-center gap-4 mb-4 flex-wrap">
+                            <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#f97316]"></span><span class="text-[9px] font-bold text-gray-500 uppercase">Máximo</span></div>
+                            <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#1e3a8a]"></span><span class="text-[9px] font-bold text-gray-500 uppercase">Mínimo</span></div>
+                            <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#3b82f6]"></span><span class="text-[9px] font-bold text-gray-500 uppercase">Normal</span></div>
+                        </div>
+
+                        <div class="relative flex-1 min-h-[300px]"><canvas id="grafico" style="box-sizing: border-box; display: block; height: 688.5px; width: 746.8px;" width="746" height="688"></canvas></div>
+
+                        <!-- IMPLEMENTAÇÃO: Módulo de Ocorrências (Visualização Abaixo do Gráfico) -->
+                        <div id="painel-ocorrencias" class="mt-6 border-t-2 border-gray-100 dark:border-white/5 pt-4 transition-all hidden">
+                            <h4 class="text-[10px] font-bold text-brandOrange uppercase tracking-widest mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Ocorrências Registradas no Período
+                            </h4>
+                            <div id="lista-ocorrencias" class="space-y-3 max-h-48 overflow-y-auto custom-scroll pr-2">
+                    <div class="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-2xl border-l-4 border-brandOrange">
+                        <span class="text-[10px] font-black text-brandOrange uppercase tracking-widest">03/06</span>
+                        <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">Ajuste no SETUP do equipamento. Calibration para Max. 0,28m e Channel (type) retangular com 0,250m.
+Conserto na linha de recalque entre a EEE-2 e Caixa de Transição-01. EEE desligada, por volta das 16:30 com retorno dia 04/06 às 23:30h.</p>
+                    </div>
+                
+                    <div class="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-2xl border-l-4 border-brandOrange">
+                        <span class="text-[10px] font-black text-brandOrange uppercase tracking-widest">15/06</span>
+                        <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">Os operadores identificaram que o registro de chegada da EEE2 estava obstruído. Isso reduziu o fluxo para a EEE e para a ETE, diminuindo o volume de litros contabilizados.
+Ação: foi solicitado e executado o serviço de desobstrução na EEE.
+Pendência: o serviço de troca do registro já foi informado para a reposição do material. No momento, aguarda a aprovação da Análise Preliminar de Risco (APR) pelo Técnico de Segurança da CTV.</p>
+                    </div>
+                </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <footer class="bg-white dark:bg-darkCard p-6 rounded-3xl shadow-sm flex flex-col md:flex-row justify-between items-center gap-4 border-t-4 border-brandBlue transition-colors">
+                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest italic">Operação ETE São Francisco do Conde</p>
+                <span class="text-brandBlue font-black italic text-xs uppercase">By Jocivaldo Sousa | v1.0</span>
+            </footer>
+        </div>
+    </div>
+
+    <!-- TELA 4: LOCALIZAÇÃO -->
+    <div id="locationScreen" class="screen overflow-y-auto bg-brandSlate dark:bg-darkBg pb-10" style="display: none;">
+        <nav class="w-full p-4 flex justify-between items-center bg-white dark:bg-darkCard shadow-md sticky top-0 z-[60]">
+            <div class="flex gap-2">
+                <button onclick="navigateTo('coverScreen')" class="btn-nav bg-brandBlue text-white" title="Início"><i class="fa-solid fa-house"></i></button>
+                <button onclick="navigateTo('indexScreen')" class="btn-nav bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300" title="Menu"><i class="fa-solid fa-arrow-left"></i></button>
+            </div>
+            <span class="text-xs font-black uppercase text-brandGreen tracking-widest">Localização Operacional</span>
+            <div class="w-[44px]"></div>
+        </nav>
+        <div class="max-w-7xl mx-auto p-4 md:p-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="equipmentList">
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.613218,-38.692943&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">ETE</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">ETE-SFC</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.613218,-38.692943</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.627059,-38.675835&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Elevatória</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">EEE-01</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.627059,-38.675835</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.626911,-38.682503&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Elevatória</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">EEE-02</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.626911,-38.682503</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.622945,-38.691262&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Elevatória</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">EEE-03</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.622945,-38.691262</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.614003,-38.695577&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Elevatória</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">EEE-04</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.614003,-38.695577</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.616133,-38.665161&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Elevatória</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">EEE-05</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.616133,-38.665161</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.618434,-38.668184&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Elevatória</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">EEE-06</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.618434,-38.668184</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.601390,-38.682163&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Elevatória</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">EEE-07</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.601390,-38.682163</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.606339,-38.682420&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Elevatória</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">EEE-08</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.606339,-38.682420</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.638088,-38.543197&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Elevatória</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">EEE-8.3</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.638088,-38.543197</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.611839,-38.692216&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Elevatória</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">EEE-09</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.611839,-38.692216</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.622075,-38.686838&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Caixa</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">CAIXA 01</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.622075,-38.686838</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.618479,-38.690726&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">Caixa</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">CAIXA 02</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.618479,-38.690726</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&amp;destination=-12.721435,-38.602775&amp;travelmode=driving&amp;layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">DAFA</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">DAFA SANTO ESTÊVÃO</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">-12.721435,-38.602775</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            </div>
+        <footer class="mt-10 max-w-7xl mx-auto p-8 bg-white dark:bg-darkCard rounded-3xl text-center border-t-4 border-brandGreen transition-colors">
+            <span class="text-brandGreen font-black italic text-xs uppercase tracking-widest">By Jocivaldo Sousa | v1.0</span>
+        </footer>
+    </div>
+
+    <!-- MODAL DE MENSAGENS -->
+    <div id="customModal" class="fixed inset-0 z-[200] hidden items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity opacity-0">
+        <div class="bg-white dark:bg-darkCard p-8 rounded-3xl shadow-2xl transform transition-transform scale-95 max-w-sm w-full border border-gray-100 dark:border-white/10 text-center mx-4">
+            <div id="modalIcon" class="w-16 h-16 bg-green-100 dark:bg-green-900/30 text-brandGreen rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3 id="modalTitle" class="text-xl font-black text-brandBlue dark:text-white uppercase mb-2">Sucesso</h3>
+            <p id="modalMessage" class="text-sm text-gray-500 dark:text-gray-400 mb-6">Operação realizada.</p>
+            <button onclick="closeModal()" class="w-full bg-brandBlue text-white font-bold py-3 rounded-xl hover:bg-blue-800 transition-colors shadow-md">OK</button>
+        </div>
+    </div>
+
+    <script>
+        const equipamentos = [
+            { nome: "ETE-SFC", coord: "-12.613218,-38.692943", tipo: "ETE" },
+            { nome: "EEE-01", coord: "-12.627059,-38.675835", tipo: "Elevatória" },
+            { nome: "EEE-02", coord: "-12.626911,-38.682503", tipo: "Elevatória" },
+            { nome: "EEE-03", coord: "-12.622945,-38.691262", tipo: "Elevatória" },
+            { nome: "EEE-04", coord: "-12.614003,-38.695577", tipo: "Elevatória" },
+            { nome: "EEE-05", coord: "-12.616133,-38.665161", tipo: "Elevatória" },
+            { nome: "EEE-06", coord: "-12.618434,-38.668184", tipo: "Elevatória" },
+            { nome: "EEE-07", coord: "-12.601390,-38.682163", tipo: "Elevatória" },
+            { nome: "EEE-08", coord: "-12.606339,-38.682420", tipo: "Elevatória" },
+            { nome: "EEE-8.3", coord: "-12.638088,-38.543197", tipo: "Elevatória" },
+            { nome: "EEE-09", coord: "-12.611839,-38.692216", tipo: "Elevatória" },
+            { nome: "CAIXA 01", coord: "-12.622075,-38.686838", tipo: "Caixa" },
+            { nome: "CAIXA 02", coord: "-12.618479,-38.690726", tipo: "Caixa" },
+            { nome: "DAFA SANTO ESTÊVÃO", coord: "-12.721435,-38.602775", tipo: "DAFA" }
+        ];
+
+        let dados = [];
+        /* IMPLEMENTAÇÃO: Nova variável para armazenar ocorrências */
+        let ocorrencias = [];
+        window.myChart = null;
+
+        function showModal(title, message, isError = false) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalMessage').innerText = message;
+            
+            const iconEl = document.getElementById('modalIcon');
+            if (isError) {
+                iconEl.className = "w-16 h-16 bg-red-100 dark:bg-red-900/30 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl";
+                iconEl.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            } else {
+                iconEl.className = "w-16 h-16 bg-green-100 dark:bg-green-900/30 text-brandGreen rounded-full flex items-center justify-center mx-auto mb-4 text-3xl";
+                iconEl.innerHTML = '<i class="fa-solid fa-check"></i>';
+            }
+
+            const modal = document.getElementById('customModal');
+            modal.classList.remove('hidden');
+            modal.style.display = 'flex';
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('div').classList.remove('scale-95');
+                modal.querySelector('div').classList.add('scale-100');
+            }, 10);
         }
 
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
+        function closeModal() {
+            const modal = document.getElementById('customModal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('div').classList.remove('scale-100');
+            modal.querySelector('div').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.style.display = 'none';
+            }, 300);
+        }
+
+        function navigateTo(screenId) {
+            document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
+            const target = document.getElementById(screenId);
+            if (target) {
+                target.style.display = (screenId === 'coverScreen' || screenId === 'indexScreen') ? 'flex' : 'block';
+                setTimeout(() => target.classList.add('active'), 20);
+                window.scrollTo(0,0);
+            }
+            if (screenId === 'dashboardScreen') setTimeout(atualizar, 150);
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.body.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            document.getElementById('theme-icon-global').className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+            if (window.myChart) atualizar();
+        }
+
+        function renderEquipments() {
+            const list = document.getElementById('equipmentList');
+            if (!list) return;
+            list.innerHTML = equipamentos.map(eq => `
+                <div onclick="window.open('https://www.google.com/maps/dir/?api=1&destination=${eq.coord}&travelmode=driving&layer=s','_blank')" class="glass-card p-6 rounded-3xl border-l-8 border-brandGreen hover:scale-105 cursor-pointer flex justify-between items-center transition-all">
+                    <div>
+                        <p class="text-[9px] font-black text-brandGreen uppercase opacity-60 tracking-widest">${eq.tipo}</p>
+                        <h4 class="text-sm font-black dark:text-white uppercase mt-0.5">${eq.nome}</h4>
+                        <p class="text-[8px] text-gray-400 font-mono mt-1">${eq.coord}</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-50 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-brandGreen transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        const formatNumber = num => Math.round(num).toLocaleString('pt-BR');
+        const formatDecimal = num => num.toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2});
+        const formatarData = d => d.split("-").reverse().slice(0,2).join("/");
+
+        window.salvar = function(){
+            const dInput = document.getElementById('data').value;
+            const vInput = parseFloat(document.getElementById('valor').value);
+            if(!dInput || isNaN(vInput)) return;
+            let exist = dados.find(d => d.data === dInput);
+            if(exist) exist.valor = vInput; else dados.push({data: dInput, valor: vInput});
+            dados.sort((a,b) => a.data.localeCompare(b.data));
+            localStorage.setItem('dados_ete', JSON.stringify(dados));
+            window.listaAtual = dados.slice();
+            atualizar();
+            document.getElementById('valor').value = "";
+        };
+
+        window.excluir = function(){
+            const dInput = document.getElementById('data').value;
+            const idx = dados.findIndex(d => d.data === dInput);
+            if(idx !== -1) { 
+                dados.splice(idx, 1); 
+                localStorage.setItem('dados_ete', JSON.stringify(dados)); 
+                window.listaAtual = dados.slice(); 
+                atualizar(); 
+            }
+        };
+
+        /* IMPLEMENTAÇÃO: Funções de manipulação das Ocorrências */
+        window.salvarOcorrencia = function(){
+            const dInput = document.getElementById('data_ocorrencia').value;
+            const tInput = document.getElementById('texto_ocorrencia').value.trim();
+            if(!dInput || !tInput) {
+                showModal("Atenção", "Preencha a data e o texto da ocorrência.", true);
+                return;
+            }
+            let exist = ocorrencias.find(o => o.data === dInput);
+            if(exist) exist.texto = tInput; else ocorrencias.push({data: dInput, texto: tInput});
+            ocorrencias.sort((a,b) => a.data.localeCompare(b.data));
+            localStorage.setItem('ocorrencias_ete', JSON.stringify(ocorrencias));
+            atualizar(); 
+            document.getElementById('texto_ocorrencia').value = "";
+            showModal("Ocorrência Salva", "O registro foi salvo com sucesso!");
+        };
+
+        window.excluirOcorrencia = function(){
+            const dInput = document.getElementById('data_ocorrencia').value;
+            const idx = ocorrencias.findIndex(o => o.data === dInput);
+            if(idx !== -1) { 
+                ocorrencias.splice(idx, 1); 
+                localStorage.setItem('ocorrencias_ete', JSON.stringify(ocorrencias)); 
+                atualizar(); 
+                showModal("Removido", "Registro de ocorrência apagado.");
+            }
+        };
+
+        window.aplicarFiltro = function(){
+            const i = document.getElementById('filtro-inicio').value;
+            const f = document.getElementById('filtro-fim').value;
+            window.listaAtual = dados.filter(d => (!i || d.data >= i) && (!f || d.data <= f));
+            atualizar();
+            document.getElementById('periodo-display').innerText = (i || f) ? `${i.split('-').reverse().join('/')} a ${f.split('-').reverse().join('/')}` : "";
+        };
+
+        window.limparFiltro = function(){
+            window.listaAtual = dados.slice();
+            document.getElementById('filtro-inicio').value = ""; 
+            document.getElementById('filtro-fim').value = "";
+            document.getElementById('periodo-display').innerText = "";
+            atualizar();
+        };
+
+        window.atualizar = function() {
+            const lista = (window.listaAtual || []).sort((a,b) => a.data.localeCompare(b.data));
+            const tbody = document.getElementById('tabela'); if (!tbody) return;
+            tbody.innerHTML = "";
+            
+            /* IMPLEMENTAÇÃO: Filtrar Ocorrências e Exibir Abaixo do Gráfico */
+            const iFiltro = document.getElementById('filtro-inicio').value;
+            const fFiltro = document.getElementById('filtro-fim').value;
+            const listaOcorrencias = ocorrencias.filter(o => (!iFiltro || o.data >= iFiltro) && (!fFiltro || o.data <= fFiltro));
+            
+            const painelOcorrencias = document.getElementById('painel-ocorrencias');
+            const divLista = document.getElementById('lista-ocorrencias');
+            
+            if (listaOcorrencias.length > 0) {
+                painelOcorrencias.classList.remove('hidden');
+                divLista.innerHTML = listaOcorrencias.map(o => `
+                    <div class="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-2xl border-l-4 border-brandOrange">
+                        <span class="text-[10px] font-black text-brandOrange uppercase tracking-widest">${formatarData(o.data)}</span>
+                        <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">${o.texto}</p>
+                    </div>
+                `).join('');
+            } else {
+                painelOcorrencias.classList.add('hidden');
+            }
+
+            if(!lista.length) { 
+                ["total","media","max","min","media_ls","max_ls","min_ls","data_max","data_min"].forEach(id => {
+                    const el = document.getElementById(id);
+                    if(el) el.innerText = "--";
+                }); 
+                if(window.myChart) window.myChart.destroy(); 
+                return; 
+            }
+            
+            const v = lista.map(d => d.valor);
+            const total = v.reduce((a,b) => a + b, 0);
+            const media = total / v.length;
+            const max = Math.max(...v);
+            const min = Math.min(...v);
+            
+            document.getElementById('total').innerText = formatNumber(total);
+            document.getElementById('media').innerText = formatNumber(media);
+            document.getElementById('max').innerText = formatNumber(max);
+            document.getElementById('min').innerText = formatNumber(min);
+            
+            document.getElementById('media_ls').innerText = formatDecimal(media/86400);
+            document.getElementById('max_ls').innerText = formatDecimal(max/86400);
+            document.getElementById('min_ls').innerText = formatDecimal(min/86400);
+
+            const maxItem = lista.find(d => d.valor === max);
+            const minItem = lista.find(d => d.valor === min);
+            
+            document.getElementById('data_max').innerText = maxItem ? "Em: " + formatarData(maxItem.data) : "--";
+            document.getElementById('data_min').innerText = minItem ? "Em: " + formatarData(minItem.data) : "--";
+
+            lista.slice(-15).forEach(d => {
+                tbody.innerHTML += `<tr class="dark:text-white/80 transition-colors"><td class='p-3 font-bold text-xs'>${formatarData(d.data)}</td><td class='p-3 text-right font-black text-xs'>${formatNumber(d.valor)} L</td></tr>`;
+            });
+
+            if(window.myChart) window.myChart.destroy();
+            const isDark = document.body.classList.contains('dark');
+            window.myChart = new Chart(document.getElementById('grafico'), {
+                type: 'bar', 
+                data: { 
+                    labels: lista.map(d => formatarData(d.data)), 
+                    datasets: [{ 
+                        data: v, 
+                        backgroundColor: v.map(val => val === max ? '#f97316' : (val === min ? '#1e3a8a' : '#3b82f6')), 
+                        borderRadius: 6 
+                    }] 
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: function(context) { return formatNumber(context.raw) + ' L'; } } }
+                    }, 
+                    scales: { 
+                        y: { grid: { color: isDark ? '#334155' : '#f1f5f9' }, ticks: { color: '#94a3b8', font: { size: 9 }, callback: function(value) { return formatNumber(value); } } }, 
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } } 
+                    } 
+                }
+            });
+        };
+
+        window.baixarPainel = function(){
+            const clone = document.documentElement.cloneNode(true);
+            
+            /* IMPLEMENTAÇÃO: Remoção dos cards de gestão e também do card de Ocorrência na exportação */
+            const sel = ['#nav-action-buttons', '#restoreInput', '#card-novo-registro', '#card-nova-ocorrencia'];
+            sel.forEach(s => { const el = clone.querySelector(s); if(el) el.remove(); });
+            
+            const ds = document.createElement('script');
+            /* IMPLEMENTAÇÃO: Exportar os dados de volume E os de ocorrências */
+            ds.innerHTML = `window.EXPORTED_DATA = ${JSON.stringify(window.listaAtual)}; window.EXPORTED_OCORRENCIAS = ${JSON.stringify(ocorrencias)};`;
+            clone.querySelector('head').appendChild(ds);
+            
+            clone.querySelectorAll('.screen').forEach(s => { s.style.display = 'none'; s.classList.remove('active'); });
+            const d = clone.querySelector('#coverScreen');
+            if(d) { d.style.display = 'flex'; d.classList.add('active'); }
+            
+            const blob = new Blob(["<!DOCTYPE html>\n" + clone.outerHTML], {type:'text/html'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'relatorio_analise_ete.html'; a.click();
+        };
+
+        window.backupDados = function(){
+            /* IMPLEMENTAÇÃO: Backup agora salva os Dados E as Ocorrências num único objeto versão 2 */
+            const backupPayload = { version: 2, dados: dados, ocorrencias: ocorrencias };
+            const blob = new Blob([JSON.stringify(backupPayload)], {type:'application/json'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'backup_medicoes_ete.json'; a.click();
+        };
+
+        window.addEventListener('DOMContentLoaded', function(){
+            renderEquipments();
+            
+            if (localStorage.getItem('theme') === 'dark') { 
+                document.body.classList.add('dark'); 
+                document.getElementById('theme-icon-global').className = 'fa-solid fa-sun'; 
+            }
+            
+            const rd = (typeof window.EXPORTED_DATA !== 'undefined') ? window.EXPORTED_DATA : (JSON.parse(localStorage.getItem('dados_ete')) || []);
+            dados = Array.isArray(rd) ? rd : [];
+            window.listaAtual = dados.slice();
+
+            /* IMPLEMENTAÇÃO: Recuperar Ocorrências ao abrir a página */
+            const ro = (typeof window.EXPORTED_OCORRENCIAS !== 'undefined') ? window.EXPORTED_OCORRENCIAS : (JSON.parse(localStorage.getItem('ocorrencias_ete')) || []);
+            ocorrencias = Array.isArray(ro) ? ro : [];
+            
+            const ri = document.getElementById('restoreInput');
+            if(ri) {
+                ri.addEventListener('change', function(e) {
+                    const file = e.target.files[0]; if (!file) return;
+                    const r = new FileReader();
+                    r.onload = function(ev) {
+                        try {
+                            const imp = JSON.parse(ev.target.result);
+                            /* IMPLEMENTAÇÃO: Regra de Restore retrocompatível (aceita backup v1 e v2) */
+                            if (Array.isArray(imp)) { 
+                                // É um backup antigo (v1), só carrega os dados de volume
+                                dados = imp; 
+                                localStorage.setItem('dados_ete', JSON.stringify(dados)); 
+                                window.listaAtual = dados.slice(); 
+                                atualizar(); 
+                                showModal("Restore Concluído", "Dados de volume (Backup V1) importados com sucesso!");
+                            } else if (imp.version === 2) {
+                                // É um backup novo (v2), carrega volume e ocorrências
+                                dados = imp.dados || [];
+                                ocorrencias = imp.ocorrencias || [];
+                                localStorage.setItem('dados_ete', JSON.stringify(dados)); 
+                                localStorage.setItem('ocorrencias_ete', JSON.stringify(ocorrencias)); 
+                                window.listaAtual = dados.slice(); 
+                                atualizar();
+                                showModal("Restore Concluído", "Dados de volume e ocorrências importados com sucesso!");
+                            } else {
+                                showModal("Ficheiro Inválido", "O arquivo selecionado não é válido.", true);
+                            }
+                        } catch (err) { 
+                            showModal("Erro de Leitura", "O arquivo selecionado está corrompido.", true); 
+                        }
+                        e.target.value = ''; 
+                    };
+                    r.readAsText(file);
+                });
+            }
+            
+            atualizar();
+        });
     </script>
-</body>
-</html>
+
+</body></html>
